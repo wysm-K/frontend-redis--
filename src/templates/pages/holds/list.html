@@ -1,0 +1,63 @@
+<div x-data="holdPageComponent()" x-init="init()" class="biz-page">
+  <div class="page-header">
+    <h2 class="page-title">📌 预约</h2>
+    <button class="btn btn-ghost btn-sm" @click="loadHolds()">刷新预约</button>
+  </div>
+
+  <div class="card biz-card">
+    <h3>从一格预留几个</h3>
+    <div class="biz-form">
+      <label>货品
+        <select class="input-base" x-model.number="form.skuId">
+          <template x-for="s in skus" :key="s.id"><option :value="s.id" x-text="s.code + ' ' + s.name" :selected="s.id === form.skuId"></option></template>
+        </select>
+      </label>
+      <label>库位
+        <select class="input-base" x-model.number="form.locationId">
+          <template x-for="l in locations" :key="l.id"><option :value="l.id" x-text="l.code" :selected="l.id === form.locationId"></option></template>
+        </select>
+      </label>
+      <label>数量
+        <input class="input-base" type="number" min="1" x-model.number="form.quantity" />
+      </label>
+      <button class="btn btn-ghost btn-sm" @click="query()">查询还能预留多少</button>
+      <button class="btn btn-primary btn-sm" @click="submitOnce()" :disabled="busy">预约</button>
+      <button class="btn btn-ghost btn-sm" @click="submitTwice()" :disabled="busy" title="同一个 Idempotency-Key 连发两次">预约 ×2</button>
+      <span x-show="lookedUp !== null">查到的数量：<b x-text="lookedUp"></b></span>
+    </div>
+    <p class="biz-hint">查询先读 Redis 的 <code>holdqty:货品主键:库位主键</code>。预约成功提交后这个键会被删掉。两个人同时预留最后一个时，键是 <code>lock:hold:货品主键:库位主键</code>。预约 ×2 带同一个 <code>Idempotency-Key</code>，键是 <code>idem:hold:请求号</code>。</p>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>单号</th><th>货品</th><th>库位</th><th>数量</th></tr></thead>
+      <tbody>
+        <template x-if="holds.length === 0"><tr><td colspan="4" class="table-empty">还没有预约</td></tr></template>
+        <template x-for="h in holds" :key="h.id">
+          <tr>
+            <td x-text="h.holdNo"></td>
+            <td x-text="h.skuCode"></td>
+            <td x-text="h.locationCode"></td>
+            <td x-text="h.quantity"></td>
+          </tr>
+        </template>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card biz-card">
+    <h3>接口返回（最新的在上面）</h3>
+    <div class="call-list">
+      <template x-for="(c, i) in calls" :key="i + c.at">
+        <div class="call-item" :class="c.ok ? 'call-item--ok' : 'call-item--fail'">
+          <div class="call-item__head">
+            <span class="badge" :class="c.ok ? 'badge-green' : 'badge-red'" x-text="c.status"></span>
+            <code x-text="c.action"></code>
+            <span class="text-muted text-sm" x-text="c.at"></span>
+          </div>
+          <pre x-text="c.body"></pre>
+        </div>
+      </template>
+    </div>
+  </div>
+</div>
